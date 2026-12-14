@@ -1,0 +1,49 @@
+name: Release
+
+# A tag like 0.1.1 is tested, waits for approval, then goes out on pub.dev. No
+# stored password: pub.dev trusts this repository and the release environment.
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: 3.44.0
+          cache: false
+      - name: The tag is this version, and is on main
+        run: |
+          version="$(sed -nE 's/^version: (.*)/\1/p' pubspec.yaml)"
+          [ "$version" = "$TAG" ] || { echo "The code says $version, the tag says $TAG"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+        env:
+          TAG: ${{ github.ref_name }}
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  # The Dart team's own workflow: it checks and packs the package in one job and
+  # publishes it from another that runs none of our code.
+  publish:
+    needs: test
+    permissions:
+      contents: read
+      id-token: write
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+    with:
+      environment: release
