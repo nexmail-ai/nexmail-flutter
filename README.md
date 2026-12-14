@@ -3,8 +3,7 @@
 App push through nexmail. Flutter 3.38 and later, iOS 15 and later, Android 7 and
 later.
 
-Not released yet: the package is not published, and push is not open to every
-nexmail account.
+Early release: push is not open to every nexmail account yet.
 
 ## Set up
 
